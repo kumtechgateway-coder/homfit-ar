@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HomFit AR View</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Google Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Model Viewer (REAL AR) -->
+    <script type="module"
+        src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js">
+    </script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                fontFamily: {
+                    poppins: ['Poppins', 'sans-serif']
+                },
+                extend: {
+                    colors: {
+                        primary: '#1F2937',
+                        secondary: '#F59E0B',
+                        accent: '#10B981',
+                        background: '#F9FAFB',
+                        error: '#EF4444'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="font-poppins bg-black text-white overflow-hidden">
+
+<!-- AR CONTAINER -->
+<div class="relative w-screen h-screen">
+
+    <!-- REAL AR VIEW -->
+    <model-viewer
+        id="arModel"
+        src=""
+        ios-src=""
+        ar
+        ar-modes="scene-viewer webxr quick-look"
+        camera-controls
+        auto-rotate
+        shadow-intensity="1"
+        exposure="1"
+        environment-image="neutral"
+        style="width:100%; height:100%; background-color:#000;">
+    </model-viewer>
+
+    <!-- TOP BAR -->
+    <div class="absolute top-0 left-0 right-0 flex justify-between items-center px-4 py-3 bg-black/60 backdrop-blur">
+        <div class="flex items-center gap-2">
+            <span class="material-icons text-secondary">view_in_ar</span>
+            <span class="text-sm font-semibold">AR Visualization</span>
+        </div>
+
+        <a href="/homfit/frontend/pages/product.php"
+           class="flex items-center gap-1 text-sm hover:text-secondary">
+            <span class="material-icons text-base">close</span>
+            Exit
+        </a>
+    </div>
+
+    <!-- CONTROL BAR -->
+    <div class="absolute bottom-24 left-1/2 -translate-x-1/2 bg-black/70 px-6 py-3 rounded-full flex gap-6 backdrop-blur">
+        <button class="flex flex-col items-center text-xs">
+            <span class="material-icons">open_with</span>
+            Move
+        </button>
+        <button class="flex flex-col items-center text-xs">
+            <span class="material-icons">screen_rotation</span>
+            Rotate
+        </button>
+        <button class="flex flex-col items-center text-xs">
+            <span class="material-icons">zoom_out_map</span>
+            Scale
+        </button>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="absolute bottom-6 left-0 right-0 flex justify-center gap-6">
+        <button id="captureBtn"
+            class="flex items-center gap-2 px-5 py-3 bg-secondary text-primary rounded-full font-medium">
+            <span class="material-icons">photo_camera</span>
+            Screenshot
+        </button>
+
+        <button id="shareBtn"
+            class="flex items-center gap-2 px-5 py-3 bg-accent rounded-full font-medium">
+            <span class="material-icons">share</span>
+            Share
+        </button>
+    </div>
+
+    <!-- SURFACE WARNING MODAL -->
+    <div id="surfaceWarning"
+         class="hidden absolute inset-0 bg-black/70 flex items-center justify-center px-4">
+        <div class="bg-white text-gray-900 rounded-xl max-w-sm w-full p-6 text-center">
+            <span class="material-icons text-error text-5xl mb-3">warning</span>
+            <h2 class="font-semibold text-lg mb-2">Surface Not Suitable</h2>
+            <p class="text-sm mb-5">
+                Move to a flat, empty surface to place the furniture correctly.
+            </p>
+            <button onclick="closeSurfaceWarning()"
+                class="w-full py-3 bg-primary text-white rounded-lg font-medium">
+                OK
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<!-- JS -->
+<script>
+    const modelViewer = document.getElementById('arModel');
+    
+    // Get model URL from query parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const modelUrl = urlParams.get('model');
+    
+    if (modelUrl) {
+        modelViewer.src = modelUrl;
+        // Assuming .usdz version exists with same name for iOS
+        const usdzUrl = modelUrl.replace('.glb', '.usdz').replace('.gltf', '.usdz');
+        modelViewer.setAttribute('ios-src', usdzUrl);
+    }
+
+    modelViewer.addEventListener('ar-status', (event) => {
+        if (event.detail.status === 'failed') {
+            document.getElementById('surfaceWarning').classList.remove('hidden');
+        }
+    });
+
+    function closeSurfaceWarning() {
+        document.getElementById('surfaceWarning').classList.add('hidden');
+    }
+
+    document.getElementById('captureBtn').addEventListener('click', () => {
+        modelViewer.toBlob().then(blob => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'homfit-ar.png';
+            a.click();
+        });
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+        if (navigator.share) {
+            await navigator.share({
+                title: 'HomFit AR Preview',
+                text: 'Preview this furniture in AR',
+                url: window.location.href
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
